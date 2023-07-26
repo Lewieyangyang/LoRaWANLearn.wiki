@@ -1,5 +1,52 @@
 Welcome to the LoRaWANLearn wiki!
 
+当然，以下是学习 LoRa 和 LoRaWAN 的一个基本大纲：
+
+1. **无线通信基础**
+    - 数字信号处理
+    - 无线电频谱
+    - 模拟和数字信号
+    - 调制和解调
+
+2. **LoRa 技术原理**
+    - LoRa的基本概念
+    - LoRa的工作原理
+    - 扩频技术的理解
+    - LoRa的数据速率和传输距离
+    - LoRa的能耗
+
+3. **LoRaWAN 的协议和架构**
+    - LoRaWAN 的基本概念
+    - LoRaWAN 的网络架构
+    - LoRaWAN 的协议栈（PHY/MAC/应用层等）
+
+4. **LoRa 硬件和设备**
+    - LoRa 芯片和模块
+    - LoRa 设备类型（比如 Class A、Class B 和 Class C 设备）
+    - LoRa 网关
+
+5. **LoRaWAN 网络服务器**
+    - LoRaWAN 网络服务器的角色和工作原理
+    - LoRaWAN 网络服务器的类型和选择（比如开源的 ChirpStack，商业的如 The Things Network）
+
+6. **LoRaWAN 安全**
+    - LoRaWAN 的加密机制
+    - Session keys
+    - 端到端安全
+
+7. **LoRa 和 LoRaWAN 的应用案例**
+    - 智能城市
+    - 智能农业
+    - 智能供应链
+    - 环境监测
+
+8. **实践项目**
+    - 设计并构建一个基于 LoRa 的简单项目（比如基于 LoRa 的环境监测系统）
+    - 使用 LoRaWAN 网络服务器管理设备
+    - 数据收集和分析
+
+在学习的过程中，一定要保持理论与实践相结合，理解概念的同时尝试实践操作，这将有助于你更好的理解和掌握 LoRa 和 LoRaWAN 技术。
+
 # LoRa 和 LoRaWAN 是什么
 
 ## LoRa [#](https://www.thethingsnetwork.org/docs/lorawan/what-is-lorawan/#lora)
@@ -50,37 +97,42 @@ LoRaWAN网关可分为室内（微微蜂窝）和室外（宏蜂窝）网关。�
 # 区域参数
 物联网基础认证要求您详细了解 EU863-870 和 US902-928 频率计划。
 
-## EU863-870 默认频道
-每个支持 EU863-870 频段的终端设备都必须实现以下三个默认通道。终端设备使用这些通道来广播加入请求消息。终端设备随机选择默认通道之一来发送加入请求消息。
-频道频率 (MHz) | 带宽（kHz） | LoRa数据速率 | 比特率
--- | -- | -- | --
-868.10 | 125 | DR0 – DR5 | 0.3 – 5 kbps
-868.30 | 125 | DR0 – DR5 | 0.3 – 5 kbps
-868.50 | 125 | DR0 – DR5 | 0.3 – 5 kbps
+## EU863-870 Summary 
 
-对于符合 LoRaWAN 版本 1.0.x 的设备，这三个默认通道不得修改，但对于符合 LoRaWAN 版本 1.1 及更高版本的设备，可以通过 NewChannelReq 命令修改这些通道。
+The following table summarizes all the important parameters we have discussed in this section for EU863-870 band.
 
-对于 下行链路，物联网为 RX2 接收槽使用一个额外的固定频率：
-DR0时为869.525 MHz （SF12/125 kHz）
+Default frequency band | 863-870 MHz
+-- | --
+Mandatory channel frequencies (join-request) | 868.10868.30868.50
+Mandatory data rates | 0-5 (minimum set supported for certification)
+Optional data rates | 6-7 or 6-11
+Number of channels | 163 default + 5 optional by CFlistThese 5 optional channels and the remaining 8 channels can be modified /populated by NewChannelReq command
+Default channels | 0, 1, 2
+Duty cycle | < 1%
+Dwell time limitation | No
+Max EIRP / ERP | +16 dBm (40 mW) / +14 dBm (25 mW)This is the power radiated by the isotropic antenna / half-wave dipole antenna (not the transmitter power)
+Max antenna gain | 2.15 dBi or 0 dBd
+Default RX2 data rate | DR0 (SF12 / 125 kHz)
+Default RX2 frequency | 869.525 MHz
 
-## EU863-870 工作周期
+# 消息类型
 
-占空比（取最大值） | 公式：播出时间 = 每天的秒数X占空比 | 每台设备每天允许的最大播出时间
--- | -- | --
-0.1% | 86400×0.1% | 每天 86 秒
-1% | 86400×1% | 每天 864 秒
-10% | 86400×10% | 每天 8640 秒
+* 上行链路和下行链路消息。
+* MAC 消息类型及其用途。
+* 在 FOpts 字段中发送 MAC 命令。
+* 在 FRMPayload 字段中发送 MAC 命令和应用程序数据。
+* 用于加密携带 MAC 命令和应用程序数据的每个字段的密钥。
+* 用于计算每条消息的消息完整性代码 (MIC) 的密钥。
 
-## EU863-870 Data Rates
-Data Rate | Configuration (SF + BW) | Bit rate (bit/s)
--- | -- | --
-0 | LoRa: SF12 / 125 kHz | 250
-1 | LoRa: SF11 / 125 kHz | 440
-2 | LoRa: SF10 / 125 kHz | 980
-3 | LoRa: SF9 / 125 kHz | 1760
-4 | LoRa: SF8 / 125 kHz | 3125
-5 | LoRa: SF7 / 125 kHz | 5470
-6 | LoRa: SF7 / 250 kHz | 11000
+## 上行链路和下行链路消息
+LoRa消息根据传播方向可以分为上行消息和下行消息。
+
+上行链路消息- 上行链路消息由终端设备发送到由一个或多个网关中继的网络服务器。如果上行消息属于应用服务器或加入服务器，则网络服务器将其转发给正确的接收者。
+
+下行链路消息- 每条下行链路消息均由网络服务器仅发送到一个终端设备，并由单个网关中继。这也包括由应用程序服务器和加入服务器发起的一些消息。
+
+
+
 
 
 
