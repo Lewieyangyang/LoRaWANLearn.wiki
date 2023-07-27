@@ -133,6 +133,52 @@ LoRa消息根据传播方向可以分为上行消息和下行消息。
 
 Rx sensitivity and link budget
 
+## MAC Message Types
+
+LoRaWAN 1.0.x | LoRaWAN 1.1 | Description
+-- | -- | --
+Join-request | Join-request | An uplink message, used by the over-the-air activation (OTAA) procedure
+Join-accept | Join-accept | A downlink message, used by the over-the-air activation (OTAA) procedure
+Unconfirmed Data Up | Unconfirmed Data Up | An uplink data frame, confirmation is not required
+Unconfirmed Data Down | Unconfirmed Data Down | A downlink data frame, confirmation is not required
+Confirmed Data Up | Confirmed Data Up | An uplink data frame, confirmation is requested
+Confirmed Data Down | Confirmed Data Down | A downlink data frame, confirmation is requested
+RFU | Rejoin-request | 1.0.x - Reserved for Future Usage1.1 - Uplink over-the-air activation (OTAA) Rejoin-request
+Proprietary | Proprietary | Used to implement non-standard message formats
+
+## 数据消息
+
+LoRaWAN 1.0.x 和 1.1 中使用了 4 种数据消息类型。这些数据消息类型用于传输 MAC 命令和应用数据，这些数据可以组合在单个消息中。数据消息可以是确认的或未确认的。已确认的数据消息必须由接收方确认，而未确认的数据消息则不需要由接收方确认。
+
+数据消息的构造如下所示：
+![](https://www.thethingsnetwork.org/docs/lorawan/message-types/payload.png)
+
+MAC payload of the data messages consists of a frame header (**FHDR**) followed by an optional port field (**FPort**) and an optional frame payload (**FRMPayload**).
+
+7 to 22 bytes | 0 to 1 byte | 0 to N bytes
+-- | -- | --
+FHDR | FPort | FRMPayload
+
+The frame header (**FHDR**) of the MAC payload consists of the following fields.
+
+4 bytes | 1 byte | 2 bytes | 0 to 15 bytes
+-- | -- | -- | --
+DevAddr | FCtrl | FCnt | FOpts
+
+The maximum length of the MAC Payload field is region and data rate-specific and can be found in the [Regional Parameters chapter](https://www.thethingsnetwork.org/docs/lorawan/regional-parameters/).
+
+## 
+The following table shows the possible values for the FPort field depending on what it carries.
+
+FPort Value | Description
+-- | --
+0 | MAC commands only
+1 to 223 | Application-specific data
+224 | LoRaWAN MAC layer test protocol
+255 | Reserved for Future Use (RFU)
+
+
+
 
 
 
