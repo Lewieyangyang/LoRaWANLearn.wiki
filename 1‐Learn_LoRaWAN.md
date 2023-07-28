@@ -45,6 +45,10 @@ Welcome to the LoRaWANLearn wiki!
     - 使用 LoRaWAN 网络服务器管理设备
     - 数据收集和分析
 
+
+***
+
+
 在学习的过程中，一定要保持理论与实践相结合，理解概念的同时尝试实践操作，这将有助于你更好的理解和掌握 LoRa 和 LoRaWAN 技术。
 
 # LoRa 和 LoRaWAN 是什么
