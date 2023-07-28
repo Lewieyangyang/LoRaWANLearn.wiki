@@ -312,11 +312,38 @@ After activation, the following additional information is stored in the end devi
 DevAddr - a 32-bit device address assigned by the Network Server to identify the end device within the current network.
 NwkSKey - the network session key is used by the end device and Network Server to calculate and verify the Message Integrity Code (MIC) of all data messages for ensuring message integrity. The NwkSKey is also used to encrypt and decrypt payloads with MAC commands.
 AppSKey - the application session key is used to encrypt and decrypt application payloads in data messages for ensuring message confidentiality.
+## 通过个性化激活
+个性化激活 (ABP) 直接将终端设备连接到预先选择的网络，绕过无线激活程序。通过个性化激活是安全性较低的激活方法，并且还有一个缺点，即如果不手动更改设备中的密钥，设备就无法切换网络提供商。Join Server 不参与 ABP 过程。
+
+使用 ABP 方法激活的终端设备只能与单个网络一起工作，并在其整个生命周期中保持相同的安全会话。
+### LoRaWAN 1.0.x 中的个性化激活 
+DevAddr以及两个会话密钥NwkSKey和AppSKey直接存储在终端设备中，而不是DevEUI、AppEUI和AppKey 。每个终端设备都应该有一组唯一的 NwkSKey 和 AppSkey。相同的DevAddr和NwkSKey应存储在网络服务器中，AppSKey应存储在应用程序服务器中
+
+![](https://www.thethingsnetwork.org/docs/lorawan/end-device-activation/abp-1.0.png)
 
 
 ## Over-The-Air-Activation in LoRaWAN 1.1（应该不会用这个版本）
 
 ![](https://www.thethingsnetwork.org/docs/lorawan/end-device-activation/otaa-1.1.png)
+# 扩频因子
+# 自适应数据速率
+
+自适应数据速率 (ADR) 是一种优化网络数据速率、通话时间和能耗的机制。
+
+ADR机制控制终端设备的以下传输参数。
+
+扩频因子
+带宽
+发射功率
+ADR 可以优化设备功耗，同时确保网关仍能收到消息。当使用ADR时，网络服务器将向终端设备指示应降低传输功率或提高数据速率。靠近网关的终端设备应使用较低的扩频因子和较高的数据速率，而较远的设备应使用较高的扩频因子，因为它们需要更高的链路预算。
+
+只要终端设备具有足够稳定的 RF 条件，就应启用 ADR。这意味着通常可以为静态设备启用它。如果静态终端设备可以确定 RF 条件不稳定（例如，当汽车停在停车传感器顶部时），则应（暂时）禁用 ADR。
+
+移动终端设备应该能够检测何时长时间静止，并在这些时间内启用 ADR。终端设备决定是否应使用 ADR，而不是应用程序或网络。
+
+The Things Network 中使用的算法基于 Semtech 推荐的速率自适应算法。下图概述了 The Things Stack 中实现的 ADR 流程：
+
+![](https://www.thethingsnetwork.org/docs/lorawan/adaptive-data-rate/adr.png)
 
 
 
