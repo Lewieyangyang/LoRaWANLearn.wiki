@@ -184,18 +184,139 @@ LoRaWAN 1.0 specifies a number of security keys: NwkSKey, AppSKey and AppKey. Al
 ### Session Keys
 When a device joins the network (this is called a join or activation), an application session key AppSKey and a network session key NwkSKey are generated. The NwkSKey is shared with the network, while the AppSKey is kept private. These session keys will be used for the duration of the session.
 
-The Network Session Key (NwkSKey) is used for interaction between the Node and the Network Server. This key is used to validate the integrity of each message by its Message Integrity Code (MIC check). This MIC is similar to a checksum, except that it prevents intentional tampering with a message. For this, LoRaWAN uses AES-CMAC. In the backend of The Things Network this validation is also used to map a non-unique device address (DevAddr) to a unique DevEUI and AppEUI.
+### The Network Session Key (NwkSKey) is used for interaction between the Node and the Network Server. This key is used to validate the integrity of each message by its Message Integrity Code (MIC check). This MIC is similar to a checksum, except that it prevents intentional tampering with a message. For this, LoRaWAN uses AES-CMAC. In the backend of The Things Network this validation is also used to map a non-unique device address (DevAddr) to a unique DevEUI and AppEUI.
 
-The Application Session Key (AppSKey) is used for encryption and decryption of the payload. The payload is fully encrypted between the Node and the Handler/Application Server component of The Things Network (which you will be able to run on your own server). This means that nobody except you is able to read the contents of messages you send or receive.
+### The Application Session Key (AppSKey) is used for encryption and decryption of the payload. The payload is fully encrypted between the Node and the Handler/Application Server component of The Things Network (which you will be able to run on your own server). This means that nobody except you is able to read the contents of messages you send or receive.
 
 These two session keys (NwkSKey and AppSKey) are unique per device, per session. If you dynamically activate your device (OTAA), these keys are re-generated on every activation. If you statically activate your device (ABP), these keys stay the same until you change them.
 
+### 应用密钥（AppKey）
+应用密钥（AppKey）只有设备和应用才知道。动态激活的设备（OTAA）在激活过程中使用应用密钥（AppKey）来生成两个会话密钥。在The Things Network中，你可以有一个默认的AppKey，用来激活所有的设备，或者为每个设备定制AppKey。
+
+## 帧计数器（Frame Counters）
+因为我们使用的是无线电协议，任何人都能捕获和存储消息。没有AppSKey就无法阅读这些消息，因为它们是加密的。如果没有NwkSKey，也无法篡改它们，因为这将使MIC检查失败。然而，重新传输消息是可能的。这种所谓的重放攻击可以通过使用帧计数器来检测和阻止。
+
+当一个设备被激活时，这些帧计数器（FCntUp和FCntDown）都被设置为0。每次设备发送一个上行消息时，FCntUp就会增加，每次网络发送一个下行消息时，FCntDown就会增加。如果设备或网络接收到一个帧计数器比最后一个低的消息，那么这个消息将被忽略。
+
+这个安全措施对于开发设备有影响，这些设备往往是静态激活的（ABP）。当你这样做时，你应该意识到每次设备重新启动（当你刷新固件或者拔掉电源时），这些帧计数器都会重置为0。因此，The Things Network会阻止设备发送所有的消息，直到FCntUp超过之前的FCntUp。因此，每次你重置设备时，你应该在后端重新注册你的设备。
+
+### 补充帧计数器
+帧计数器（Frame Counter）在LoRaWAN网络中主要用于增强消息的安全性，尤其是为了防止所谓的重放攻击（Replay Attacks）。
+
+首先我们要明白什么是重放攻击。重放攻击是一种网络攻击，攻击者在一段时间内截获合法用户的数据包，然后在适当的时机再将这些数据包重新发送。因为这些数据包是合法用户发送的，所以网络服务会接收并处理这些数据包，从而导致不良的影响。
+
+为了避免这种情况，LoRaWAN引入了帧计数器。在LoRaWAN中，每一个设备都有两个帧计数器，一个是上行帧计数器（FCntUp），另一个是下行帧计数器（FCntDown）。这两个计数器在设备激活时都会被初始化为0。
+
+每当设备发送一条上行消息时，FCntUp就会增加1；每当网络发送一条下行消息时，FCntDown就会增加1。这样，每一条消息都会有一个与之相关联的帧计数值。
+
+当网络接收到设备的上行消息时，会检查这条消息的帧计数值。如果这个值比上一条接收到的消息的值小或者相等，那么网络就会认为这是一次重放攻击，于是就会忽略这条消息。同样的，设备也会对下行消息进行相同的处理。
+
+这种方法虽然能够有效地防止重放攻击，但是也会引入一些问题。例如，当设备重启时，帧计数器会被重置为0，这可能导致网络拒绝接收来自设备的消息，因为网络认为设备的帧计数器值应该比上一次接收到的消息的值大。为了解决这个问题，设备每次重启后都需要重新在网络中注册。
+
+# 设备类别
+LoRaWAN 规范定义了三种设备类型：A 类、B 类和C 类。所有 LoRaWAN 设备必须实现 A 类，而 B 类和 C 类是 A 类设备规范的扩展。所有设备类别都支持双向通信（上行链路和下行链路）。在无线固件升级 (FUOTA) 期间，设备必须切换到 B 类或 C 类。
+**笔记**：
+终端设备在接收下行链路消息时无法发送上行链路消息。
+
+## class A
+
+![](https://www.thethingsnetwork.org/docs/lorawan/classes/class-a.png)
 
 
+![](https://www.thethingsnetwork.org/docs/lorawan/classes/class-a-alt.png)
+1. 终端设备打开两个接收窗口，但在任一接收窗口期间都没有接收到下行链路消息。
+2. 终端设备在第一接收窗口期间接收下行链路，因此它不打开第二接收窗口。
+3. 终端设备打开第一个接收窗口，但不接收下行链路。因此，它打开第二接收窗口并且它在第二接收窗口期间接收下行链路。
+
+A 类终端设备的功耗非常低。因此，它们可以使用电池供电。它们大部分时间都处于睡眠模式，并且上行链路之间的间隔通常很长。此外，A 类设备具有较高的下行链路延迟，因为它们需要发送上行链路来接收下行链路。
+
+## class B
+B 类设备通过定期打开称为ping 时隙的接收窗口来接收下行链路消息来扩展 A 类功能。网络通过网关定期广播时间同步的信标（单播和组播），该信标由终端设备接收。这些信标为终端设备提供定时参考，使它们能够将内部时钟与网络保持一致。这使得网络服务器知道何时向特定设备或一组设备发送下行链路。两个信标之间的时间称为信标周期.
+上行链路后，两个短接收窗口 RX1 和 RX2 将打开，类似于 A 类设备。
+![](https://www.thethingsnetwork.org/docs/lorawan/classes/class-b.png)
+与 A 类终端设备相比，B 类终端设备的下行链路延迟较低，因为它们会定期打开 ping 时隙。然而，它们的延迟比 C 类终端设备高得多。B 类设备通常由电池供电。与 A 类相比，B 类的电池寿命较短，因为设备由于接收信标并具有开放的 ping 时隙而处于活动模式的时间更长。由于下行链路延迟较低，B 类模式可用于需要中等关键驱动的设备，例如公用事业仪表。
+## class c
+C 类设备通过保持接收窗口打开（除非传输上行链路）来扩展 A 类功能，如下图所示。因此，C类设备几乎可以随时接收下行消息，从而具有非常低的下行延迟。这些下行链路消息可用于激活设备的某些功能，例如降低路灯的亮度或打开水表的截止阀。
+
+C 类设备打开两个接收窗口，RX1 和 RX2，与 A 类类似。但是，RX2 接收窗口保持打开状态，直到下一次上行链路传输。设备发送上行链路后，会打开一个短的 RX2 接收窗口，然后是一个短的 RX1 接收窗口，然后打开连续的 RX2 接收窗口。该 RX2 接收窗口保持打开状态，直到调度下一个上行链路。当没有正在进行的下行链路时，发送上行链路。
+
+![](https://www.thethingsnetwork.org/docs/lorawan/classes/class-c.png)
+与 A 类和 B 类设备相比，C 类设备的延迟最低。然而，由于需要打开连续的接收时隙，它们消耗更多的功率。因此，这些设备无法长时间使用电池供电，因此它们通常由市电供电。
+
+# 
+## Over The Air Activation in LoRaWAN 1.0.x
+In LoRaWAN 1.0.x, the join procedure requires two MAC messages to be exchanged between the end device and the Network Server:
+
+Join-request - from end device to the Network Server
+Join-accept - from Network Server to the end device
+Before activation, the AppEUI, DevEUI, and AppKey should be stored in the end device. The AppKey is an AES-128 bit secret key known as the root key. The same AppKey should be provisioned onto the network where the end device is going to register. The AppEUI and DevEUI are not secret and are visible to everyone.
+
+Note:
+The AppKey is never sent over the network.
+
+The following steps describe the Over-The-Air-Activation (OTAA) procedure.
+
+![](https://www.thethingsnetwork.org/docs/lorawan/end-device-activation/otaa-1.0.png)
+
+### Step 1 
+The join procedure is always initiated by the end device. The end device sends the Join-request message to the network that is going to be joined. The Join-request message consists of the following fields.
+
+8 bytes | 8 bytes | 2 bytes
+-- | -- | --
+AppEUI | DevEUI | DevNonce
+
+AppEUI – a 64-bit globally unique application identifier in IEEE EUI64 address space that uniquely identifies the entity able to process the Join-req frame.
+DevEUI – a 64-bit globally unique device identifier in IEEE EUI64 address space that uniquely identifies the end-device.
+DevNonce – a unique, random, 2-byte value generated by the end device. The Network Server uses the DevNonce of each end-device to keep track of their join requests. If an end device sends a Join-request with a previously used DevNonce (this situation is known as a replay attack), the Network Server rejects the Join-request and does not allow that end device to register with the network.
+The Message Integrity Code (MIC) is calculated over all the fields in the Join-request message using the AppKey. The calculated MIC is then added to the Join-request message.
+
+Note:
+The AppKey is not sent with the Join-request message, and the Join-request message is not encrypted.
+The Join-request message can be transmitted using any data rate and using one of the region-specific join channels. For example, in Europe an end device can transmit the Join-request message by randomly choosing among 868.10 MHz, 868.30 MHz, or 868.50 MHz. The Join-request message travels through one or more gateways to the Network Server.
+
+### Step 2 
+The Network Server processes the Join-request message. The Network Server will generate two session keys (NwkSKey and AppSKey) and the Join-accept message if the end-device is permitted to join a network.
+
+The Join-accept message consists of the following fields.
+
+3 bytes | 3 bytes | 4 bytes | 1 bytes | 1 bytes | 16 bytes (optional)
+-- | -- | -- | -- | -- | --
+AppNonce | NetID | DevAddr | DLSettings | RXDelay | CFList
+
+AppNonce – a random value or unique ID provided by the Network Server. The AppNonce is used by the end device to derive the two session keys, AppSKey and NwkSKey.
+NetID – consists of the network identifier (NwkID), the most significant 7 bits.
+DevAddr – a 32-bit device address assigned by the Network Server to identify the end device within the current network.
+DLSettings – a 1-byte field consisting of downlink settings which the end device should use.
+RxDelay – contains the delay between TX and RX.
+CFList – an optional list of channel frequencies for the network the end-device is joining. These frequencies are region-specific.
+The Message Integrity Code (MIC) is calculated over all the fields in the Join-accept message using the AppKey. The calculated MIC is then added to the Join-accept message.
+
+The Join-accept message itself is then encrypted with the AppKey. The Network Server uses an AES decrypt operation in ECB mode to encrypt the Join-accept message.
+
+### Step 3 
+The Network Server sends the encrypted Join-accept message back to the end device as a normal downlink.
+
+Note:
+No response is given to the end-device if the Join-request message is not accepted by the Network Server.
+
+### Step 4 
+The Network Server keeps the NwkSKey and distributes the AppSKey to the Application Server.
+
+### Step 5 
+The end device decrypts the Join-accept message using AES encrypt operation. The end device uses the AppKey and AppNonce to derive the two session keys, the Network Session Key (NwkSKey) and the Application Session Key (AppSKey).
+
+The end device is now activated on the Network.
+
+After activation, the following additional information is stored in the end device.
+
+DevAddr - a 32-bit device address assigned by the Network Server to identify the end device within the current network.
+NwkSKey - the network session key is used by the end device and Network Server to calculate and verify the Message Integrity Code (MIC) of all data messages for ensuring message integrity. The NwkSKey is also used to encrypt and decrypt payloads with MAC commands.
+AppSKey - the application session key is used to encrypt and decrypt application payloads in data messages for ensuring message confidentiality.
 
 
+## Over-The-Air-Activation in LoRaWAN 1.1（应该不会用这个版本）
 
-
+![](https://www.thethingsnetwork.org/docs/lorawan/end-device-activation/otaa-1.1.png)
 
 
 
